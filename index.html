@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#14060a">
+<title>観客投票 | ムービー1 GRAND-PRIX</title>
+<style>
+:root{--gold:#ffd76a;--gold2:#b8860b;--num:#fff3c4;--font:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;--numfont:"Impact","Arial Black","Hiragino Sans",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--font);color:#fff;background:linear-gradient(160deg,#5a0a12,#14060a 70%) fixed;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+header{padding:14px 16px 10px;text-align:center;border-bottom:2px solid var(--gold2);background:rgba(0,0,0,.45)}
+header b{display:block;color:var(--gold);font-size:18px;letter-spacing:.08em}
+header span{font-size:12px;color:#ccc}
+main{max-width:480px;margin:0 auto;padding:18px 16px 30px}
+.view{display:none;text-align:center}
+.view.on{display:block}
+.icon{font-size:60px;margin:30px 0 10px}
+.msg{font-size:16px;line-height:1.8;color:#eee}
+.small{font-size:13px;color:#bbb}
+.wk{font-size:clamp(22px,6.5vw,30px);font-weight:900;padding:12px;border:3px solid var(--gold);border-radius:12px;background:#000;margin:6px 0 16px;word-break:break-all}
+.q{font-size:15px;color:#ddd;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{font:inherit;color:#fff;background:#1d1f27;border:3px solid #555b6e;border-radius:16px;padding:16px 6px 12px;cursor:pointer}
+.opt b{display:block;font-family:var(--numfont);font-size:56px;line-height:1;color:var(--num)}
+.opt span{font-size:13px;color:#ccc}
+.opt:active{transform:scale(.97)}
+button.big{font:inherit;font-weight:800;font-size:22px;width:100%;padding:18px 0;border-radius:14px;border:2px solid #56d364;background:#1a7f37;color:#fff;margin-top:12px;cursor:pointer}
+button.back{background:#3b4050;border-color:#555b6e;font-size:18px}
+button:disabled{opacity:.45}
+.cfs{font-family:var(--numfont);font-size:110px;line-height:1;color:var(--num);margin:10px 0}
+.cfs small{font-family:var(--font);font-size:28px;margin-left:6px}
+.done{font-size:28px;font-weight:900;color:#7ee787;margin:24px 0 4px}
+.err{background:#5c1111;color:#fff;padding:12px;border-radius:10px;margin:12px 0;font-weight:700;display:none;line-height:1.6}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#net{font-size:11px;margin-top:4px}
+</style>
+</head>
+<body>
+<header><b id="title">ムービー1 GRAND-PRIX</b><span>観客投票</span><div id="net"></div></header>
+<main>
+  <div class="err" id="err"></div>
+
+  <section class="view on" id="v-load"><div class="icon">🎬</div><div class="msg"><span class="spin"></span>接続しています…</div></section>
+
+  <section class="view" id="v-wait"><div class="icon">🎬</div><div class="msg">投票開始までお待ちください</div><p class="small">開始されると、自動でこの画面が投票画面に切り替わります。<br>このページは開いたままにしてください。</p></section>
+
+  <section class="view" id="v-vote">
+    <div class="small">投票する作品</div>
+    <div class="wk" id="wk"></div>
+    <div class="q">この作品を何点にしますか？</div>
+    <div class="opts">
+      <button class="opt" data-v="3"><b>3</b><span>とても良い</span></button>
+      <button class="opt" data-v="2"><b>2</b><span>良い</span></button>
+      <button class="opt" data-v="1"><b>1</b><span>ふつう</span></button>
+      <button class="opt" data-v="0"><b>0</b><span>いまひとつ</span></button>
+    </div>
+  </section>
+
+  <section class="view" id="v-confirm">
+    <div class="wk" id="cfw"></div>
+    <div class="cfs"><span id="cfv"></span><small>点</small></div>
+    <div class="msg">この点数で投票しますか？<br><span class="small">投票後は変更できません</span></div>
+    <button class="big" id="send">投票する</button>
+    <button class="big back" id="back">戻る</button>
+  </section>
+
+  <section class="view" id="v-done">
+    <div class="done">✓ 投票しました</div>
+    <div class="wk" id="dw"></div>
+    <div class="cfs"><span id="dv"></span><small>点</small></div>
+    <div class="msg">ありがとうございました！<br><span class="small">次の作品の投票開始までお待ちください。</span></div>
+  </section>
+</main>
+
+<script type="module">
+/* ===== Firebase 設定(コンソールの「マイアプリ」からコピーしたもの) ===== */
+const firebaseConfig = /*FIREBASE_CONFIG*/{apiKey:"AIzaSyCFMZ-EfZK9HXW_n4Oomso-4yPm_p9U3q0",authDomain:"movie1gp-vote.firebaseapp.com",projectId:"movie1gp-vote",storageBucket:"movie1gp-vote.firebasestorage.app",messagingSenderId:"1047407796649",appId:"1:1047407796649:web:1fa0ce4977349c7dcfa4b8"}/*END*/;
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id))}
+function err(m){const e=$('err');e.innerHTML=m||'';e.style.display=m?'block':'none'}
+
+// 端末ID(1端末1票の判定用)。保存できない環境でも動くようにする
+function store(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return localStorage}catch(e){return null}}
+const LS=store();
+function devId(){
+  let id=LS&&LS.getItem('m1gp_dev');
+  if(!id){const a=new Uint8Array(12);crypto.getRandomValues(a);id=Array.from(a,b=>b.toString(16).padStart(2,'0')).join('');LS&&LS.setItem('m1gp_dev',id)}
+  return id;
+}
+const DEV=devId();
+function votedGet(s){try{return JSON.parse(LS.getItem('m1gp_v_'+s))}catch(e){return null}}
+function votedSet(s,v){try{LS.setItem('m1gp_v_'+s,JSON.stringify(v))}catch(e){}}
+
+let st=null, pick=null, sending=false, lastSession=null, lastDone=null;
+
+function draw(){
+  if(!st){show('load');return}
+  $('title').textContent=st.title||'ムービー1 GRAND-PRIX';
+  if(st.session!==lastSession){pick=null;err('');lastSession=st.session}
+  const mine=st.session?votedGet(st.session):null;
+  if(mine){lastDone=mine}
+  if(!st.open){
+    if(lastDone&&lastDone.s===st.session){fillDone(lastDone);show('done');return}
+    show('wait');return;
+  }
+  if(mine){fillDone(mine);show('done');return}
+  if(pick!=null){$('cfw').textContent=st.workName;$('cfv').textContent=pick;show('confirm');return}
+  $('wk').textContent=st.workName;show('vote');
+}
+function fillDone(m){$('dw').textContent=m.w;$('dv').textContent=m.v}
+
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{pick=+b.dataset.v;err('');draw()});
+$('back').onclick=()=>{pick=null;draw()};
+
+if(!firebaseConfig){err('設定がまだ入っていません(準備中)');}
+else{
+  const app=initializeApp(firebaseConfig), db=getFirestore(app);
+  const stRef=doc(db,'state','current');
+  onSnapshot(stRef,{includeMetadataChanges:true},snap=>{
+    $('net').textContent=snap.metadata.fromCache?'● 再接続中…':'';
+    st=snap.exists()?snap.data():{open:false};draw();
+  },e=>{err('接続できません。電波の良い場所でページを再読み込みしてください。');});
+
+  $('send').onclick=async()=>{
+    if(sending||pick==null||!st||!st.open)return;
+    sending=true;const b=$('send');b.disabled=true;b.innerHTML='<span class="spin"></span>送信中…';
+    const s=st.session, v=pick, w=st.workName, ref=doc(db,'votes',s+'_'+DEV);
+    let slow=setTimeout(()=>err('電波が弱いようです。自動で送り直しています。<br>このまま画面を閉じずにお待ちください。'),6000);
+    try{
+      // 受け取りの確認(サーバーへの書き込み完了)まで待ってから「投票しました」を出す
+      await setDoc(ref,{s,d:DEV,v,t:serverTimestamp()});
+      clearTimeout(slow);err('');votedSet(s,{s,v,w});lastDone={s,v,w};pick=null;draw();
+    }catch(e){
+      clearTimeout(slow);
+      // 同じ端末からの2回目、または締切後
+      let msg='投票できませんでした。もう一度「投票する」を押してください。';
+      if(e&&e.code==='permission-denied'){
+        try{const ex=await getDoc(ref);if(ex.exists()){votedSet(s,{s,v:ex.data().v,w});pick=null;err('');draw();sending=false;b.disabled=false;b.textContent='投票する';return}}catch(_){}
+        msg=st.open?'投票できませんでした。もう一度お試しください。':'投票の受付は終了しました。';
+        if(!st.open){pick=null}
+      }
+      err(msg);draw();
+    }
+    sending=false;b.disabled=false;b.textContent='投票する';
+  };
+}
+draw();
+</script>
+</body>
+</html>

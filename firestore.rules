@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    // コントロール画面(主催者のGoogleアカウント)だけが投票の開始・締切を操作できる
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == "kakinumakiyoshi@gmail.com" && request.auth.token.email_verified == true;
+    }
+    function cur() {
+      return get(/databases/$(db)/documents/state/current).data;
+    }
+
+    match /state/current {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    match /votes/{id} {
+      // 投票: 受付中の作品にだけ、1端末1回(同じIDは上書き不可)、0〜3点のみ
+      allow create: if cur().open == true
+        && request.resource.data.keys().hasOnly(['s', 'd', 'v', 't'])
+        && request.resource.data.s == cur().session
+        && request.resource.data.d is string
+        && request.resource.data.d.size() >= 8 && request.resource.data.d.size() <= 40
+        && id == request.resource.data.s + '_' + request.resource.data.d
+        && request.resource.data.v is int
+        && request.resource.data.v >= 0 && request.resource.data.v <= 3
+        && request.resource.data.t == request.time;
+      // 自分の票の確認(IDを知っている1件だけ)はOK、一覧の取得は主催者のみ
+      allow get: if true;
+      allow list: if isOwner();
+      allow update, delete: if false;
+    }
+  }
+}
