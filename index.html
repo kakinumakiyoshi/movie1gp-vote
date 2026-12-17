@@ -24,12 +24,15 @@ main{max-width:480px;margin:0 auto;padding:18px 16px 30px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opt{font:inherit;color:#fff;background:#1d1f27;border:3px solid #555b6e;border-radius:16px;padding:16px 6px 12px;cursor:pointer}
 .opt b{display:block;font-family:var(--numfont);font-size:56px;line-height:1;color:var(--num)}
+.opt b.no{font-family:var(--font);font-size:26px;line-height:56px;color:#d5d8e2}
 .opt span{font-size:13px;color:#ccc}
 .opt:active{transform:scale(.97)}
 button.big{font:inherit;font-weight:800;font-size:22px;width:100%;padding:18px 0;border-radius:14px;border:2px solid #56d364;background:#1a7f37;color:#fff;margin-top:12px;cursor:pointer}
 button.back{background:#3b4050;border-color:#555b6e;font-size:18px}
 button:disabled{opacity:.45}
 .cfs{font-family:var(--numfont);font-size:110px;line-height:1;color:var(--num);margin:10px 0}
+.cfs.no{font-family:var(--font);font-size:54px;line-height:110px;font-weight:900;color:#d5d8e2}
+.cfs.no small{display:none}
 .cfs small{font-family:var(--font);font-size:28px;margin-left:6px}
 .done{font-size:28px;font-weight:900;color:#7ee787;margin:24px 0 4px}
 .err{background:#5c1111;color:#fff;padding:12px;border-radius:10px;margin:12px 0;font-weight:700;display:none;line-height:1.6}
@@ -55,14 +58,14 @@ button:disabled{opacity:.45}
       <button class="opt" data-v="3"><b>3</b><span>とても良い</span></button>
       <button class="opt" data-v="2"><b>2</b><span>良い</span></button>
       <button class="opt" data-v="1"><b>1</b><span>ふつう</span></button>
-      <button class="opt" data-v="0"><b>0</b><span>いまひとつ</span></button>
+      <button class="opt" data-v="0"><b class="no">見てない</b><span>得点には入りません</span></button>
     </div>
   </section>
 
   <section class="view" id="v-confirm">
     <div class="wk" id="cfw"></div>
     <div class="cfs"><span id="cfv"></span><small>点</small></div>
-    <div class="msg">この点数で投票しますか？<br><span class="small">投票後は変更できません</span></div>
+    <div class="msg">この内容で投票しますか？<br><span class="small">投票後は変更できません</span></div>
     <button class="big" id="send">投票する</button>
     <button class="big back" id="back">戻る</button>
   </section>
@@ -111,10 +114,12 @@ function draw(){
     show('wait');return;
   }
   if(mine){fillDone(mine);show('done');return}
-  if(pick!=null){$('cfw').textContent=st.workName;$('cfv').textContent=pick;show('confirm');return}
+  if(pick!=null){$('cfw').textContent=st.workName;setPt('cfv',pick);show('confirm');return}
   $('wk').textContent=st.workName;show('vote');
 }
-function fillDone(m){$('dw').textContent=m.w;$('dv').textContent=m.v}
+function fillDone(m){$('dw').textContent=m.w;setPt('dv',m.v)}
+// 0点は「見てない」と表示する(送る値は0のまま)
+function setPt(id,v){const e=$(id);e.textContent=+v===0?'見てない':v;e.parentNode.classList.toggle('no',+v===0)}
 
 document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{pick=+b.dataset.v;err('');draw()});
 $('back').onclick=()=>{pick=null;draw()};
