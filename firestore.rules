@@ -15,6 +15,38 @@ service cloud.firestore {
       allow write: if isOwner();
     }
 
+    // ===== 審査員の採点(ネット経由) =====
+    function js() { return get(/databases/$(db)/documents/judge/state).data; }
+    function keyOk(j, k) { return j in ['0','1','2','3','4'] && k == get(/databases/$(db)/documents/jkeys/current).data.k[int(j)]; }
+
+    match /judge/state {
+      allow read: if true;          // 受付中の作品名だけ。点数は入れない
+      allow write: if isOwner();
+    }
+    match /jkeys/current {
+      allow read, write: if isOwner(); // 審査員QRの鍵
+    }
+    match /jscores/{j} {
+      // 鍵を持つ審査員だけが、受付中の作品に、自分の欄へ 0〜100 点を送れる
+      allow create, update: if keyOk(j, request.resource.data.k)
+        && request.resource.data.keys().hasOnly(['s', 'j', 'v', 'k', 't'])
+        && js().open == true
+        && request.resource.data.j == int(j)
+        && request.resource.data.s == js().sess[int(j)]
+        && request.resource.data.v is int
+        && request.resource.data.v >= 0 && request.resource.data.v <= 100
+        && request.resource.data.t == request.time;
+      allow read: if isOwner();
+      allow delete: if false;
+    }
+    match /jping/{j} {
+      allow create, update: if keyOk(j, request.resource.data.k)
+        && request.resource.data.keys().hasOnly(['k', 't'])
+        && request.resource.data.t == request.time;
+      allow read: if isOwner();
+      allow delete: if false;
+    }
+
     match /votes/{id} {
       // 投票: 受付中の作品にだけ、1端末1回(同じIDは上書き不可)、0〜3点のみ
       allow create: if cur().open == true

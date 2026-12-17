@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14060a">
+<title>審査員 採点</title>
+<style>
+:root{--gold:#ffd76a;--gold2:#b8860b;--num:#fff3c4;--font:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;--numfont:"Impact","Arial Black","Hiragino Sans",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:#fff;background:linear-gradient(160deg,#5a0a12,#14060a 70%);touch-action:manipulation;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.45);border-bottom:2px solid var(--gold2);font-size:13px}
+#title{color:var(--gold);font-weight:900;letter-spacing:.08em}
+#me{font-weight:900;font-size:16px}
+#net{font-size:11px;padding:3px 8px;border-radius:20px}
+#net.ok{background:#12361c;color:#7ee787}
+#net.ng{background:#5c1111;color:#ffb3b3}
+main{max-width:520px;margin:0 auto;padding:14px 16px 24px;min-height:calc(100% - 50px);display:flex;flex-direction:column}
+.view{display:none;flex:1;flex-direction:column}
+.view.on{display:flex}
+.center{justify-content:center;align-items:center;text-align:center}
+.wk{text-align:center;font-size:clamp(22px,6.5vw,32px);font-weight:900;padding:12px;border:3px solid var(--gold);border-radius:12px;background:#000;margin-bottom:12px;word-break:break-all}
+.lbl{text-align:center;font-size:13px;color:#ddd;margin-bottom:4px}
+.disp{font-family:var(--numfont);font-size:clamp(84px,28vw,130px);line-height:1;text-align:center;color:var(--num);background:#0b0b0b;border:5px solid var(--gold2);border-radius:20px;padding:12px 0 8px;margin-bottom:14px;text-shadow:0 4px 0 #7a4b00}
+.disp.empty{color:#555;text-shadow:none}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.pad button{font-family:var(--numfont);font-size:clamp(30px,9vw,40px);padding:clamp(10px,3.2vw,16px) 0}
+button{font:inherit;font-weight:800;color:#fff;background:#2b2f3a;border:2px solid #555b6e;border-radius:14px;cursor:pointer}
+button:active{transform:scale(.97);filter:brightness(1.3)}
+button:disabled{opacity:.35}
+.pad .fn{font-family:var(--font);font-size:18px;background:#3a2328}
+.big{font-size:24px;padding:18px 0;width:100%}
+.ok{background:#c58a00;border-color:var(--gold)}
+.send{background:#1a7f37;border-color:#56d364}
+.back{background:#3b4050;margin-top:10px}
+.q{font-size:18px;margin:6px 0 16px}
+.cfs{font-family:var(--numfont);font-size:120px;line-height:1;color:var(--num);margin:8px 0}
+.cfs small{font-family:var(--font);font-size:30px;margin-left:6px}
+.done{font-size:30px;font-weight:900;color:#7ee787;margin-bottom:6px}
+.icon{font-size:64px;margin-bottom:10px}
+.msg{font-size:15px;color:#ddd;line-height:1.7}
+.err{background:#5c1111;color:#fff;padding:10px;border-radius:10px;margin-bottom:10px;text-align:center;font-weight:700;display:none}
+</style>
+</head>
+<body>
+<header><span id="title">GRAND-PRIX</span><span id="me">審査員</span><span id="net" class="ng">接続中…</span></header>
+<main>
+  <div class="err" id="err"></div>
+
+  <section class="view center on" id="v-wait">
+    <div class="icon">🎬</div>
+    <div class="msg" id="waitMsg">サーバーに接続しています…</div>
+  </section>
+
+  <section class="view" id="v-input">
+    <div class="lbl">採点する作品</div>
+    <div class="wk" id="wk"></div>
+    <div class="disp empty" id="disp">--</div>
+    <div class="pad" id="pad">
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="C" class="fn">クリア</button><button data-k="0">0</button><button data-k="B" class="fn">←</button>
+    </div>
+    <button class="big ok" id="ok" disabled>決定</button>
+  </section>
+
+  <section class="view center" id="v-confirm">
+    <div class="wk" id="cfw" style="width:100%"></div>
+    <div class="cfs"><span id="cfs"></span><small>点</small></div>
+    <div class="q">この点数で送信しますか？<br><small style="color:#ccc">送信後は変更できません</small></div>
+    <button class="big send" id="send">送信する</button>
+    <button class="big back" id="back">戻って修正</button>
+  </section>
+
+  <section class="view center" id="v-sent">
+    <div class="wk" id="sw" style="width:100%"></div>
+    <div class="done">✓ 送信しました</div>
+    <div class="cfs"><span id="ss"></span><small>点</small></div>
+    <div class="msg">次の作品の採点開始までお待ちください。<br>修正が必要な場合は進行スタッフにお伝えください。</div>
+  </section>
+</main>
+<script type="module">
+/* 審査員の採点(ネット経由)。QR の #番号-鍵 で審査員を見分ける。会場Wi-Fi版は judge.html(アプリの中) */
+const firebaseConfig = {apiKey:"AIzaSyCFMZ-EfZK9HXW_n4Oomso-4yPm_p9U3q0",authDomain:"movie1gp-vote.firebaseapp.com",projectId:"movie1gp-vote",storageBucket:"movie1gp-vote.firebasestorage.app",messagingSenderId:"1047407796649",appId:"1:1047407796649:web:1fa0ce4977349c7dcfa4b8"};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp, disableNetwork, enableNetwork } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const m=/^#([1-5])-([0-9a-f]{24})$/.exec(location.hash), J=m?+m[1]-1:-1, K=m?m[2]:'';
+const $=id=>document.getElementById(id);
+let d=null, val='', mode='input', last=null, sending=false, shown=null;
+window.addEventListener('hashchange',()=>location.reload());
+function show(id){['wait','input','confirm','sent'].forEach(v=>$('v-'+v).classList.toggle('on',v===id))}
+function err(t){const e=$('err');e.textContent=t||'';e.style.display=t?'block':'none'}
+function wait(h){$('waitMsg').innerHTML=h;show('wait')}
+const key='m1gp_j'+(J+1);
+function sentGet(){try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}}
+let sent=sentGet();
+function sentSet(o){sent=o;try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}}
+function draw(){
+  if(!d)return;
+  const sess=d.open?d.sess[J]:null;
+  $('title').textContent=d.title||'GRAND-PRIX';$('me').textContent=(d.names||[])[J]||'審査員'+(J+1);document.title=$('me').textContent+' 採点';
+  if(sess!==last){if(sess&&!sending){val='';mode='input';err('')}last=sess}
+  if(!d.open){if(shown){$('sw').textContent=shown.w;$('ss').textContent=shown.v==null?'':shown.v;show('sent')}else wait('採点開始をお待ちください<br><small>作品が始まると自動で入力画面に切り替わります。<br>このページを開いたままにしてください。</small>');return}
+  const mine=sent&&sent.s===sess?sent:null;
+  if(mine||d.done[J]){shown={w:d.workName,v:mine?mine.v:null};$('ss').parentNode.style.display=mine?'':'none';$('sw').textContent=shown.w;$('ss').textContent=mine?mine.v:'';show('sent');return}
+  shown=null;
+  if(mode==='confirm'){$('cfw').textContent=d.workName;$('cfs').textContent=val;show('confirm');return}
+  $('wk').textContent=d.workName;
+  const p=$('disp');p.textContent=val===''?'--':val;p.classList.toggle('empty',val==='');$('ok').disabled=val==='';show('input');
+}
+$('pad').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;const k=b.getAttribute('data-k');
+  if(k==='C')val='';else if(k==='B')val=val.slice(0,-1);
+  else{const n=val==='0'?k:val+k;if(n.length<=3&&parseInt(n,10)<=100)val=n}
+  err('');draw();
+});
+$('ok').onclick=()=>{if(val==='')return;mode='confirm';draw()};
+$('back').onclick=()=>{mode='input';draw()};
+function setNet(ok){const n=$('net');n.className=ok?'ok':'ng';n.textContent=ok?'● 接続中':'× 切断(再接続中)'}
+if(J<0)wait('このページは審査員専用です。<br>配布されたQRコードから開いてください。');
+else{
+  const db=getFirestore(initializeApp(firebaseConfig));
+  onSnapshot(doc(db,'judge','state'),{includeMetadataChanges:true},s=>{setNet(!s.metadata.fromCache);if(s.exists()){d=s.data();draw()}else if(!s.metadata.fromCache)wait('採点開始をお待ちください')},()=>{setNet(false);err('接続できません。ページを開き直してください。')});
+  // 操作画面に「接続」と出すための合図
+  let bad=false;
+  const ping=()=>{if(!document.hidden&&!sending)setDoc(doc(db,'jping',String(J)),{k:K,t:serverTimestamp()}).then(()=>{if(bad){bad=false;err('')}},e=>{if(e&&e.code==='permission-denied'){bad=true;err('このQRは使えません。進行スタッフに新しいQRをもらってください。')}})};
+  ping();setInterval(ping,40000);
+  let hid=0,re=false;
+  async function wake(){if(re||sending)return;re=true;try{await disableNetwork(db)}catch(_){}try{await enableNetwork(db)}catch(_){}re=false;ping()}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>5000)wake()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)wake()});window.addEventListener('online',wake);
+  $('send').onclick=async()=>{
+    if(sending||!d||!d.open||val==='')return;sending=true;const b=$('send');b.disabled=true;$('back').disabled=true;b.textContent='送信中…';
+    const s=d.sess[J],v=parseInt(val,10);
+    const slow=setTimeout(()=>err('電波が弱いようです。自動で送り直しています。このまま画面を閉じずにお待ちください。'),6000);
+    try{await setDoc(doc(db,'jscores',String(J)),{s,j:J,v,k:K,t:serverTimestamp()});err('');sentSet({s,v})}
+    catch(e){mode='input';err(!d.open||d.sess[J]!==s?'この作品の採点受付は終了しています。進行スタッフにお伝えください。':'送信できませんでした。もう一度お試しください。')}
+    clearTimeout(slow);sending=false;b.disabled=false;$('back').disabled=false;b.textContent='送信する';draw();
+  };
+}
+</script>
+</body>
+</html>

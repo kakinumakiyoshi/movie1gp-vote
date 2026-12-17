@@ -52,7 +52,7 @@ button:disabled{opacity:.45}
 
   <section class="view on" id="v-load"><div class="icon">🎬</div><div class="msg"><span class="spin"></span>接続しています…</div></section>
 
-  <section class="view" id="v-wait"><div class="icon">🎬</div><div class="msg">投票開始までお待ちください</div><p class="small">開始されると、自動でこの画面が投票画面に切り替わります。<br>このページは開いたままにしてください。</p></section>
+  <section class="view" id="v-wait"><div class="icon">🎬</div><div class="msg">投票開始までお待ちください</div><p class="small">開始されると、自動でこの画面が投票画面に切り替わります。<br>このページを開いたままにしてください。<br>QRコードを読み取るのは最初の1回だけです。</p></section>
 
   <section class="view" id="v-vote">
     <div class="small">投票する作品</div>
@@ -85,7 +85,7 @@ button:disabled{opacity:.45}
     <div class="done">✓ 投票しました</div>
     <div class="wk" id="dw"></div>
     <div class="cfs"><span id="dv"></span><small>点</small></div>
-    <div class="msg">ありがとうございました！<br><span class="small"><span id="dnext">次の作品の投票開始までお待ちください。</span></span></div>
+    <div class="msg">ありがとうございました！<br><span class="small"><span id="dnext">次の作品の投票開始までお待ちください。</span><br>このページを開いたままにしてください。次の投票に自動で切り替わります。</span></div>
   </section>
 </main>
 
@@ -94,7 +94,7 @@ button:disabled{opacity:.45}
 const firebaseConfig = /*FIREBASE_CONFIG*/{apiKey:"AIzaSyCFMZ-EfZK9HXW_n4Oomso-4yPm_p9U3q0",authDomain:"movie1gp-vote.firebaseapp.com",projectId:"movie1gp-vote",storageBucket:"movie1gp-vote.firebasestorage.app",messagingSenderId:"1047407796649",appId:"1:1047407796649:web:1fa0ce4977349c7dcfa4b8"}/*END*/;
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, onSnapshot, setDoc, getDoc, serverTimestamp, disableNetwork, enableNetwork } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+id))}
@@ -151,6 +151,18 @@ else{
     $('net').textContent=snap.metadata.fromCache?'● 再接続中…':'';
     st=snap.exists()?snap.data():{open:false};draw();
   },e=>{err('接続できません。電波の良い場所でページを再読み込みしてください。');});
+
+  // スマホが眠ったり別のアプリを見たりして戻った時に、つなぎ直して今の投票に追いつく(QRの読み直しはいらない)
+  let hid=0,re=false;
+  async function wake(){
+    if(re||sending)return;re=true;
+    try{await disableNetwork(db)}catch(_){}
+    try{await enableNetwork(db)}catch(_){}
+    re=false;
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>5000)wake()});
+  window.addEventListener('pageshow',e=>{if(e.persisted)wake()});
+  window.addEventListener('online',wake);
 
   $('send').onclick=async()=>{
     if(sending||pick==null||!st||!st.open)return;
