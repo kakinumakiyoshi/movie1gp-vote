@@ -43,6 +43,10 @@ button:disabled{opacity:.35}
 .done{font-size:30px;font-weight:900;color:#7ee787;margin-bottom:6px}
 .icon{font-size:64px;margin-bottom:10px}
 .msg{font-size:15px;color:#ddd;line-height:1.7}
+.fopts{display:grid;gap:14px;margin-top:4px}
+.fopts button{font-size:21px;line-height:1.4;padding:24px 14px;border:3px solid var(--num);overflow-wrap:anywhere}
+.cfs.nm{font-family:var(--font);font-size:30px;line-height:1.4;font-weight:900;padding:20px 0;overflow-wrap:anywhere}
+.cfs.nm small{display:none}
 .err{background:#5c1111;color:#fff;padding:10px;border-radius:10px;margin-bottom:10px;text-align:center;font-weight:700;display:none}
 </style>
 </head>
@@ -69,10 +73,17 @@ button:disabled{opacity:.35}
     <button class="big ok" id="ok" disabled>決定</button>
   </section>
 
+  <section class="view" id="v-final">
+    <div class="lbl">決勝ファイナリスト</div>
+    <div class="wk">あなたの No.1 は？</div>
+    <div class="lbl" style="margin-bottom:12px">この3作品から1つ選んでください</div>
+    <div class="fopts" id="fopts"></div>
+  </section>
+
   <section class="view center" id="v-confirm">
     <div class="wk" id="cfw" style="width:100%"></div>
     <div class="cfs"><span id="cfs"></span><small>点</small></div>
-    <div class="q">この点数で送信しますか？<br><small style="color:#ccc">送信後は変更できません</small></div>
+    <div class="q"><span id="cfq">この点数で送信しますか？</span><br><small style="color:#ccc">送信後は変更できません</small></div>
     <button class="big send" id="send">送信する</button>
     <button class="big back" id="back">戻って修正</button>
   </section>
@@ -81,7 +92,7 @@ button:disabled{opacity:.35}
     <div class="wk" id="sw" style="width:100%"></div>
     <div class="done">✓ 送信しました</div>
     <div class="cfs"><span id="ss"></span><small>点</small></div>
-    <div class="msg">次の作品の採点開始までお待ちください。<br>修正が必要な場合は進行スタッフにお伝えください。</div>
+    <div class="msg"><span id="snx">次の作品の採点開始までお待ちください。</span><br>修正が必要な場合は進行スタッフにお伝えください。</div>
   </section>
 </main>
 <script type="module">
@@ -93,18 +104,32 @@ const m=/^#([1-5])-([0-9a-f]{24})$/.exec(location.hash), J=m?+m[1]-1:-1, K=m?m[2
 const $=id=>document.getElementById(id);
 let d=null, val='', mode='input', last=null, sending=false, shown=null;
 window.addEventListener('hashchange',()=>location.reload());
-function show(id){['wait','input','confirm','sent'].forEach(v=>$('v-'+v).classList.toggle('on',v===id))}
+function show(id){['wait','input','final','confirm','sent'].forEach(v=>$('v-'+v).classList.toggle('on',v===id))}
 function err(t){const e=$('err');e.textContent=t||'';e.style.display=t?'block':'none'}
 function wait(h){$('waitMsg').innerHTML=h;show('wait')}
 const key='m1gp_j'+(J+1);
 function sentGet(){try{return JSON.parse(localStorage.getItem(key))}catch(e){return null}}
 let sent=sentGet();
 function sentSet(o){sent=o;try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}}
+// 決勝の3作品投票(観客と同時)。送る値は 1〜3(何番目の作品か)。3作品の名前は受付中だけ届くので、送った内容は手元に残す
+const isF=()=>!!(d&&d.open&&d.mode==='final'&&Array.isArray(d.opts)&&d.opts.length===3);
+function looks(f){$('cfs').parentNode.classList.toggle('nm',f);$('ss').parentNode.classList.toggle('nm',f);$('cfq').textContent=f?'この作品に投票しますか？':'この点数で送信しますか？';$('snx').textContent=f?'結果発表をお待ちください。':'次の作品の採点開始までお待ちください。'}
+function drawFinal(){
+  const s=d.sess[J],mine=sent&&sent.s===s?sent:null;looks(true);
+  if(mine||d.done[J]){shown={w:'あなたの No.1',v:mine?mine.f:null,f:1};$('ss').parentNode.style.display=mine?'':'none';$('sw').textContent=shown.w;$('ss').textContent=mine?mine.f:'';show('sent');return}
+  shown=null;
+  if(val!==''){$('cfw').textContent='あなたの No.1';$('cfs').textContent=d.opts[val-1];show('confirm');return}
+  const box=$('fopts');box.textContent='';
+  d.opts.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{val=String(i+1);err('');draw()};box.appendChild(b)});
+  show('final');
+}
 function draw(){
   if(!d)return;
   const sess=d.open?d.sess[J]:null;
   $('title').textContent=d.title||'GRAND-PRIX';$('me').textContent=(d.names||[])[J]||'審査員'+(J+1);document.title=$('me').textContent+' 採点';
   if(sess!==last){if(sess&&!sending){val='';mode='input';err('')}last=sess}
+  if(isF()){drawFinal();return}
+  looks(!!(!d.open&&shown&&shown.f));
   if(!d.open){if(shown){$('sw').textContent=shown.w;$('ss').textContent=shown.v==null?'':shown.v;show('sent')}else wait('採点開始をお待ちください<br><small>作品が始まると自動で入力画面に切り替わります。<br>このページを開いたままにしてください。</small>');return}
   const mine=sent&&sent.s===sess?sent:null;
   if(mine||d.done[J]){shown={w:d.workName,v:mine?mine.v:null};$('ss').parentNode.style.display=mine?'':'none';$('sw').textContent=shown.w;$('ss').textContent=mine?mine.v:'';show('sent');return}
@@ -120,7 +145,7 @@ $('pad').addEventListener('click',e=>{
   err('');draw();
 });
 $('ok').onclick=()=>{if(val==='')return;mode='confirm';draw()};
-$('back').onclick=()=>{mode='input';draw()};
+$('back').onclick=()=>{mode='input';if(isF())val='';draw()};
 function setNet(ok){const n=$('net');n.className=ok?'ok':'ng';n.textContent=ok?'● 接続中':'× 切断(再接続中)'}
 if(J<0)wait('このページは審査員専用です。<br>配布されたQRコードから開いてください。');
 else{
@@ -136,10 +161,10 @@ else{
   window.addEventListener('pageshow',e=>{if(e.persisted)wake()});window.addEventListener('online',wake);
   $('send').onclick=async()=>{
     if(sending||!d||!d.open||val==='')return;sending=true;const b=$('send');b.disabled=true;$('back').disabled=true;b.textContent='送信中…';
-    const s=d.sess[J],v=parseInt(val,10);
+    const s=d.sess[J],v=parseInt(val,10),f=isF()?d.opts[v-1]:null;
     const slow=setTimeout(()=>err('電波が弱いようです。自動で送り直しています。このまま画面を閉じずにお待ちください。'),6000);
-    try{await setDoc(doc(db,'jscores',String(J)),{s,j:J,v,k:K,t:serverTimestamp()});err('');sentSet({s,v})}
-    catch(e){mode='input';err(!d.open||d.sess[J]!==s?'この作品の採点受付は終了しています。進行スタッフにお伝えください。':'送信できませんでした。もう一度お試しください。')}
+    try{await setDoc(doc(db,'jscores',String(J)),{s,j:J,v,k:K,t:serverTimestamp()});err('');sentSet(f?{s,v,f}:{s,v})}
+    catch(e){mode='input';if(f)val='';err(!d.open||d.sess[J]!==s?'受付は終了しています。進行スタッフにお伝えください。':'送信できませんでした。もう一度お試しください。')}
     clearTimeout(slow);sending=false;b.disabled=false;$('back').disabled=false;b.textContent='送信する';draw();
   };
 }
